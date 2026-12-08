@@ -14,7 +14,7 @@
       <a href="#accueil">Accueil</a>
       <a href="#competences">Compétences</a>
       <a href="#glpi">GLPI</a>
-      <a href="#ad">Active Directory</a>
+      <a href="#supervision">Supervision</a>
       <a href="#veille">Veille</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -137,52 +137,82 @@
   </div>
 </section>
 
-<section id="ad">
+<section id="supervision">
   <div class="wrap">
     <p class="tag">Projet 2</p>
-    <h2>Domaine Active Directory avec GPO</h2>
-    <p class="meta">Compétences : mettre à disposition un service · gérer les accès et les droits</p>
+    <h2>Supervision de l'infrastructure avec Prometheus et Grafana</h2>
+    <p class="meta">Compétences : mettre à disposition un service · répondre aux incidents · assurer la continuité du service</p>
 
     <h3>Contexte</h3>
-    <p>Les utilisateurs d'une petite structure se connectent avec des comptes locaux, sans règles communes. Les droits sur les dossiers partagés sont difficiles à maîtriser.</p>
+    <p>Le serveur GLPI du projet 1 devient un service critique : s'il tombe, plus de tickets ni d'inventaire. Aujourd'hui, une panne n'est découverte que quand un utilisateur se plaint. Il faut détecter les pannes avant les utilisateurs et en garder une trace.</p>
 
     <h3>Besoin</h3>
     <ul>
-      <li>Authentification centralisée</li>
-      <li>Droits d'accès par groupe</li>
-      <li>Configuration homogène des postes (GPO)</li>
+      <li>Surveiller la disponibilité du service GLPI et de sa base de données</li>
+      <li>Suivre les ressources du serveur (processeur, mémoire, disque)</li>
+      <li>Être alerté automatiquement en cas de panne</li>
+      <li>Disposer d'un tableau de bord lisible</li>
     </ul>
 
     <h3>Solution retenue</h3>
-    <p><strong>Windows Server</strong> (AD DS, DNS, DHCP) et un poste client Windows dans VirtualBox ou VMware.</p>
-    <p class="note">Pourquoi AD : standard en entreprise pour centraliser les identités et appliquer des politiques de sécurité.</p>
+    <p>Pile open source standard : <strong>Prometheus 3.16</strong> (collecte et règles d'alerte), <strong>node_exporter</strong> (métriques du serveur), <strong>blackbox_exporter</strong> (sondes HTTP et TCP), <strong>Alertmanager</strong> (envoi des alertes) et <strong>Grafana 13</strong> (tableaux de bord).</p>
+    <p class="note">Pourquoi cette pile : gratuite, très répandue en entreprise, fonctionnement par collecte régulière (pull), alertes définies sous forme de règles versionnables.</p>
 
     <h3>Architecture</h3>
-    <figure class="ph">[Schéma : réseau interne [ex. 192.168.10.0/24], serveur [IP], client [IP]]</figure>
+    <figure class="diagram">
+      <svg viewBox="0 0 760 270" role="img" aria-label="Schéma de la supervision">
+        <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6478"/></marker></defs>
+        <rect x="20" y="20" width="200" height="60" rx="8" fill="#fff" stroke="#2f5bea"/><text x="120" y="48" text-anchor="middle" font-size="14" font-weight="600">node_exporter</text><text x="120" y="66" text-anchor="middle" font-size="12" fill="#5b6478">CPU, mémoire, disque · :9100</text>
+        <rect x="20" y="105" width="200" height="60" rx="8" fill="#fff" stroke="#2f5bea"/><text x="120" y="133" text-anchor="middle" font-size="14" font-weight="600">blackbox_exporter</text><text x="120" y="151" text-anchor="middle" font-size="12" fill="#5b6478">sondes HTTP et TCP · :9115</text>
+        <rect x="20" y="190" width="200" height="60" rx="8" fill="#fff" stroke="#5b6478"/><text x="120" y="218" text-anchor="middle" font-size="14" font-weight="600">Services surveillés</text><text x="120" y="236" text-anchor="middle" font-size="12" fill="#5b6478">GLPI :8088 · MariaDB :3307</text>
+        <rect x="300" y="75" width="190" height="90" rx="8" fill="#eaf0ff" stroke="#2f5bea" stroke-width="2"/><text x="395" y="110" text-anchor="middle" font-size="15" font-weight="700">Prometheus</text><text x="395" y="130" text-anchor="middle" font-size="12" fill="#5b6478">collecte toutes les 5 s</text><text x="395" y="148" text-anchor="middle" font-size="12" fill="#5b6478">règles d'alerte · :9090</text>
+        <rect x="570" y="20" width="170" height="60" rx="8" fill="#fff" stroke="#5b6478"/><text x="655" y="48" text-anchor="middle" font-size="14" font-weight="600">Alertmanager</text><text x="655" y="66" text-anchor="middle" font-size="12" fill="#5b6478">notification · :9093</text>
+        <rect x="570" y="160" width="170" height="60" rx="8" fill="#fff" stroke="#5b6478"/><text x="655" y="188" text-anchor="middle" font-size="14" font-weight="600">Grafana</text><text x="655" y="206" text-anchor="middle" font-size="12" fill="#5b6478">tableaux de bord · :3000</text>
+        <line x1="300" y1="100" x2="220" y2="55" stroke="#5b6478" marker-end="url(#b)" transform="translate(0,0)"/>
+        <line x1="300" y1="120" x2="220" y2="135" stroke="#5b6478" marker-end="url(#b)"/>
+        <line x1="120" y1="165" x2="120" y2="190" stroke="#5b6478" marker-end="url(#b)"/>
+        <line x1="490" y1="100" x2="570" y2="55" stroke="#5b6478" marker-end="url(#b)"/>
+        <line x1="570" y1="185" x2="490" y2="140" stroke="#5b6478" marker-end="url(#b)"/>
+      </svg>
+    </figure>
 
     <h3>Réalisation</h3>
     <ol class="steps">
-      <li><strong>Installation du serveur</strong> : nom de machine, IP fixe.<figure class="ph">[Capture]</figure></li>
-      <li><strong>Rôles AD DS, DNS, DHCP</strong> et promotion en contrôleur de domaine <code>[nom.local]</code>.<figure class="ph">[Capture]</figure></li>
-      <li><strong>DHCP</strong> : étendue [plage], passerelle et DNS distribués.<figure class="ph">[Capture]</figure></li>
-      <li><strong>Structure AD</strong> : OU, utilisateurs, groupes.<figure class="ph">[Capture]</figure></li>
-      <li><strong>Intégration du client</strong> au domaine.<figure class="ph">[Capture]</figure></li>
-      <li><strong>Dossier partagé</strong> : droits NTFS par groupe, moindre privilège.<figure class="ph">[Capture]</figure></li>
-      <li><strong>GPO</strong> : lecteur réseau, fond d'écran, panneau de configuration bloqué pour un groupe.<figure class="ph">[Capture]</figure></li>
+      <li><strong>Installation des composants</strong> : Prometheus, node_exporter, blackbox_exporter, Alertmanager et Grafana.
+        <figure class="shot"><img src="img/20-installation-supervision.png" alt="Versions et règle d'alerte" loading="lazy"></figure></li>
+      <li><strong>Configuration de la collecte</strong> : Prometheus interroge toutes les 5 secondes le serveur (node_exporter), le site GLPI (sonde HTTP, réponse 200 attendue) et la base MariaDB (sonde TCP sur le port 3307). Les quatre cibles sont <em>UP</em>.
+        <figure class="shot"><img src="img/21-prometheus-cibles.png" alt="Cibles Prometheus" loading="lazy"></figure></li>
+      <li><strong>Règles d'alerte</strong> : service GLPI indisponible, base indisponible (critiques, après 15 s), mémoire supérieure à 90 %, disque supérieur à 85 % (avertissements).
+        <figure class="shot"><img src="img/22-prometheus-alertes-ok.png" alt="Règles d'alerte au repos" loading="lazy"></figure></li>
+      <li><strong>Tableau de bord Grafana</strong> : état des services, temps de réponse, disponibilité, processeur, mémoire, disque et alertes actives. Un second tableau, « Node Exporter Full », détaille le serveur.
+        <figure class="shot"><img src="img/23-grafana-supervision-normal.png" alt="Tableau de bord en fonctionnement normal" loading="lazy"></figure>
+        <figure class="shot"><img src="img/24-grafana-node-exporter.png" alt="Node Exporter Full" loading="lazy"></figure></li>
+      <li><strong>Test de panne</strong> : arrêt volontaire du serveur web de GLPI. Au bout de 15 secondes, l'alerte <em>ServiceGlpiIndisponible</em> passe à l'état actif.
+        <figure class="shot"><img src="img/25-prometheus-alerte-active.png" alt="Alerte active dans Prometheus" loading="lazy"></figure>
+        <figure class="shot"><img src="img/26-alertmanager.png" alt="Alerte reçue par Alertmanager" loading="lazy"></figure>
+        <figure class="shot"><img src="img/27-grafana-incident.png" alt="Tableau de bord pendant la panne" loading="lazy"></figure></li>
+      <li><strong>Retour à la normale</strong> : redémarrage de GLPI, le service repasse en vert et l'alerte est résolue. La notification « résolue » est bien reçue.
+        <figure class="shot"><img src="img/28-grafana-retour-normal.png" alt="Retour à la normale" loading="lazy"></figure>
+        <figure class="shot"><img src="img/29-prometheus-alertes-resolue.png" alt="Alerte résolue" loading="lazy"></figure></li>
     </ol>
 
     <h3>Tests et validation</h3>
     <ul>
-      <li>Ouverture de session avec un compte du domaine sur le client</li>
-      <li>GPO appliquées (<code>gpresult /r</code>)</li>
-      <li>Accès refusé à un utilisateur sans droit sur le dossier restreint</li>
+      <li>Les quatre cibles de collecte sont en état <em>UP</em>.</li>
+      <li>La coupure volontaire de GLPI déclenche l'alerte après 15 secondes (notification reçue à 23:50:43).</li>
+      <li>Le retour du service est détecté et l'alerte est résolue (notification reçue à 23:52:33).</li>
+      <li>Le tableau de bord reflète la panne : service hors service, courbe de disponibilité à 0, compteur d'alertes à 1.</li>
     </ul>
 
     <h3>Difficultés rencontrées</h3>
-    <p>[À compléter : DNS du client à pointer vers le serveur, <code>gpupdate /force</code>, cumul droits de partage et NTFS…]</p>
+    <ul>
+      <li><strong>Option de stockage de Prometheus</strong> : le démarrage échouait avec « unknown long flag ». L'option correcte est <code>--storage.tsdb.path</code>.</li>
+      <li><strong>Tableau de bord importé</strong> : il faut remplacer la variable de source de données par l'identifiant de la source provisionnée.</li>
+      <li><strong>Arrêt de GLPI pour le test</strong> : la commande d'arrêt s'arrêtait elle-même, car son motif apparaissait dans sa propre ligne de commande.</li>
+    </ul>
 
     <h3>Bilan</h3>
-    <p><strong>Apports :</strong> administration centralisée, sécurité renforcée, postes homogènes. <strong>Améliorations :</strong> second contrôleur de domaine, sauvegarde de l'AD, politique de mots de passe renforcée.</p>
+    <p><strong>Apports :</strong> détection des pannes avant les utilisateurs, historique de disponibilité, alertes automatiques. <strong>Limites et améliorations :</strong> envoyer les alertes par mail ou messagerie (ici un simple webhook), mettre HTTPS et une authentification sur Prometheus et Alertmanager, ajouter la supervision de plusieurs serveurs, conserver les métriques sur une durée plus longue.</p>
   </div>
 </section>
 
